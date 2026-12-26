@@ -1,0 +1,12 @@
+# Installed or generated
+.tools/
+node_modules/
+dist/
+*.log
+
+# Local settings and secrets
+.claude/
+.env
+.env.*
+*.pem
+*.key
