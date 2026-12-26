@@ -9,7 +9,7 @@ white core; ragged silhouettes with burnt-orange rims; unmirrored beams and debr
 stacked rings) on top; dark-to-white pulses in under half a second with a palette shift; a softer
 unmirrored liquid-light variant.
 
-**Approach chosen.** Browser app: React UI, Three.js/WebGL2 engine, WebCodecs export. Rejected: a
+**Approach chosen.** Electron desktop app: React UI, Three.js/WebGL2 engine, WebCodecs export. Rejected: a
 server-side FFmpeg renderer (extra install, slower round trip) and screen recording (drops frames).
 
 **Rules the code follows**

@@ -7,12 +7,15 @@ and geometric warps. Preview live, then export up to 4K at 60 FPS. Everything ru
 
 **[Download GenerativeVisualStudio.exe](https://github.com/toddoxx/Visual-Generator/releases/latest/download/GenerativeVisualStudio.exe)**, then double-click it.
 
-There is nothing to install, and it works offline. It needs Chrome or Edge on your PC, because it uses that
-browser's engine to draw and to save video.
+It installs in a few seconds, adds desktop and Start menu shortcuts, and opens the app. It works offline and needs
+nothing else on your PC. Windows 10 or 11, 64-bit.
 
 If Windows says it protected your PC, choose **More info**, then **Run anyway**. That appears because the app isn't
-code-signed yet. To remove the app, delete the file and the folder `%LOCALAPPDATA%\GenerativeVisualStudio`, which
-holds your saved looks.
+code-signed yet. To remove it, use **Settings > Apps > Installed apps**. Your saved looks stay in
+`%APPDATA%\generative-visual-studio` in case you reinstall; delete that folder to remove them too.
+
+**Coming from version 1.1?** That version kept your looks inside Chrome or Edge. Open it once more, switch to
+**Advanced**, choose *Export all* under **My presets**, then import that file in the new app.
 
 ## Simple mode
 
@@ -32,9 +35,9 @@ Switch to **Advanced** at the top for every setting. Both modes edit the same vi
 - **Variations** shows nine live options side by side.
 - **Loop** is on by default, so the last frame leads into the first. Speeds snap to whole cycles per loop;
   slow rotation rocks back and forth instead. Turn it off for motion that never repeats.
-- **Audio** is optional: a file, the microphone, or a browser tab. Only files can drive an export.
+- **Audio** is optional: a file, the microphone, or whatever your PC is playing. Only files can drive an export.
 - Double-click a setting's name to reset it. `Space` plays, `F` is fullscreen, `Ctrl+Z` undoes.
-- Presets live in this browser's storage. Use *Export all* under **My presets** to back them up.
+- Presets are stored on this computer. Use *Export all* under **My presets** to back them up.
 
 **Flashing:** the reference look strobes. *Flash strength* starts low and Randomize keeps it low. High values
 can trigger seizures in people with photosensitive epilepsy, so label anything you publish with it.
@@ -47,20 +50,22 @@ scales down. Large files are streamed to a location you choose.
 
 ## Development
 
-Needs [Node.js](https://nodejs.org) 22.12 or newer. `start.cmd` runs the app without packaging it.
+Needs [Node.js](https://nodejs.org) 22.12 or newer. `start.cmd` opens it in a browser instead.
 
 ```
 npm run dev        # hot reload
 npm test           # timing, randomizer, presets, audio analysis
 npm run build      # typecheck and production build
-npm run exe        # release\GenerativeVisualStudio.exe (Windows)
+npm run app        # the desktop app, without packaging it
+npm run exe        # release\GenerativeVisualStudio.exe, the Windows installer
 ```
 
+`desktop/main.cjs` is the Electron window; `electron-builder.yml` describes the installer.
 `src/engine` draws a frame from a document and a time, and knows nothing about the interface.
 `src/ui` is React, `src/state` holds presets and randomizing, `src/audio` and `src/export` are what they say.
 
-Pushing a tag such as `v1.2.0` makes GitHub test, build and publish the .exe as a new release. Set the same version in
-`package.json` and `desktop/Launcher.cs` first.
+Pushing a tag such as `v1.2.0` makes GitHub test, build and publish the installer as a new release. Set the same version
+in `package.json` first.
 
 **Adding a generator**
 

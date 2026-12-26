@@ -23,4 +23,4 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" release/GenerativeVisualStudio.exe --title "Generative Visual Studio $TAG" \
-            --notes "Download **GenerativeVisualStudio.exe** below and double-click it. There is nothing to install. It needs Chrome or Edge on your PC. If Windows says it protected your PC, choose *More info*, then *Run anyway*: the app isn't code-signed yet."
+            --notes "Download **GenerativeVisualStudio.exe** below and double-click it. It installs the app, adds shortcuts and opens it. Nothing else is needed. If Windows says it protected your PC, choose *More info*, then *Run anyway*: the app isn't code-signed yet."

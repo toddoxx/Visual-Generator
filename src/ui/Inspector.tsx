@@ -1,3 +1,4 @@
+import { DESKTOP } from '../desktop';
 import { useState, useSyncExternalStore } from 'react';
 import { audio } from '../audio/AudioInput';
 import { getGenerator } from '../engine/generators';
@@ -72,8 +73,8 @@ export function AudioSource({ simple }: { simple?: boolean }) {
               if (f) void attempt(audio.loadFile(f, useStore.getState().playing), '');
             }} />
           </label>
-          {!simple && <><button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('mic'), 'Microphone access was blocked. Allow it in the browser’s site settings to use it.')}>Microphone</button>
-          <button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('share'), 'Sharing was cancelled.')}>Tab audio</button></>}
+          {!simple && <><button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('mic'), 'Microphone access was blocked. Allow it in Windows Settings, under Privacy & security, Microphone.')}>Microphone</button>
+          <button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('share'), DESKTOP ? 'PC audio isn’t available.' : 'Sharing was cancelled.')}>{DESKTOP ? 'PC audio' : 'Tab audio'}</button></>}
         </div>
         <p className="note">{simple ? 'Optional. The visual moves to the beat.' : 'Optional. Connect a source to make the visual react.'}</p>
       </>

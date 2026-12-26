@@ -78,7 +78,7 @@ export async function exportVideo(job: VideoJob): Promise<Blob | null> {
     let sound: AudioBufferSource | null = null;
     if (job.includeAudio && audio.buffer) {
       const codec = await getFirstEncodableAudioCodec(job.format === 'mp4' ? ['aac', 'opus'] : ['opus']);
-      if (!codec) throw new Error('This browser can’t encode audio for this format. Turn off “Include soundtrack” and try again.');
+      if (!codec) throw new Error('This computer can’t encode audio for this format. Turn off “Include soundtrack” and try again.');
       sound = new AudioBufferSource({ codec, bitrate: 192000 });
       output.addAudioTrack(sound);
     }

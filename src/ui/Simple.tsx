@@ -203,7 +203,7 @@ export function SaveVideo({ onClose }: { onClose(): void }) {
       {!busy && !job.result && enc !== null && (
         <p className="note">{song ? 'Your song is included, and the visual moves to it.' : 'The video loops smoothly when repeated.'}</p>
       )}
-      {enc === null && <p className="note warn">This browser can’t save video at this quality. Try HD, or open the studio in Chrome or Edge.</p>}
+      {enc === null && <p className="note warn">This computer can’t save video at this quality. Try HD.</p>}
       {job.error && <p className="note warn" role="alert">The video wasn’t saved. {job.error}</p>}
       {job.result && <p className="note ok" role="status">{job.result.bytes === null ? 'Saved.' : `Saved to your Downloads folder as ${job.result.name}`}</p>}
       {job.progress && (

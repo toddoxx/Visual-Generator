@@ -25,7 +25,7 @@ export function Viewport() {
       engine = new Engine(canvas);
     } catch (e) {
       setError(e instanceof Error && e.message.includes('graphics card') ? e.message
-        : 'WebGL2 isn’t available. Turn on hardware acceleration in your browser settings, then try again.');
+        : 'The graphics card isn’t available. Update your graphics driver, then try again.');
       return;
     }
     engine.onError = setError;

@@ -1,7 +1,10 @@
 {
   "name": "generative-visual-studio",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "description": "Generative Visual Studio",
+  "author": "toddoxx",
+  "main": "desktop/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +12,8 @@
     "preview": "vite preview --port 5180 --strictPort",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "exe": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1"
+    "app": "npm run build && electron .",
+    "exe": "npm run build && electron-builder --win --publish never"
   },
   "dependencies": {
     "mediabunny": "^1.66.8",
@@ -24,6 +28,8 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

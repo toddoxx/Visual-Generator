@@ -117,7 +117,7 @@ export function ExportDialog({ still, onClose }: { still: boolean; onClose(): vo
       )}
       {still && <p className="note">Captures the current frame at {w} × {h}, rendered at double size and scaled down.</p>}
       {!still && codec === null && (
-        <p className="note warn">This browser can’t encode {format === 'mp4' ? 'MP4' : 'WebM'} at {w} × {h}. Try the other format, a lower resolution, or current Chrome or Edge.</p>
+        <p className="note warn">This computer can’t encode {format === 'mp4' ? 'MP4' : 'WebM'} at {w} × {h}. Try the other format or a lower resolution.</p>
       )}
       {error && <p className="note warn" role="alert">Export failed. {error}</p>}
       {result && <p className="note ok" role="status">{result}</p>}

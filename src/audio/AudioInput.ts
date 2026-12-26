@@ -1,3 +1,4 @@
+import { DESKTOP } from '../desktop';
 import { SILENCE, type AudioLevels } from '../engine/types';
 import { analyze, BANDS, levelsAt } from './analysis';
 
@@ -65,13 +66,13 @@ class AudioInput {
 
   async startLive(kind: 'mic' | 'share') {
     const media = navigator.mediaDevices;
-    if (!media) throw new Error('This browser can’t capture audio here.');
+    if (!media) throw new Error('Audio can’t be captured here.');
     const stream = kind === 'mic'
       ? await media.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
       : await media.getDisplayMedia({ video: true, audio: true });
     if (!stream.getAudioTracks().length) {
       stream.getTracks().forEach((t) => t.stop());
-      throw new Error('That share has no audio. Pick a tab and turn on “Share tab audio”.');
+      throw new Error(DESKTOP ? 'Windows didn’t provide any sound to listen to.' : 'That share has no audio. Pick a tab and turn on “Share tab audio”.');
     }
     this.clear();
     this.stream = stream;
@@ -82,7 +83,7 @@ class AudioInput {
     this.analyser.smoothingTimeConstant = 0;
     this.bytes = new Float32Array(this.analyser.frequencyBinCount);
     ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(this.analyser);
-    this.update({ kind: 'live', name: kind === 'mic' ? 'Microphone' : 'Shared audio' });
+    this.update({ kind: 'live', name: kind === 'mic' ? 'Microphone' : DESKTOP ? 'PC audio' : 'Shared audio' });
   }
 
   clear() {

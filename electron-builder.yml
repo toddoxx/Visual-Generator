@@ -1,0 +1,25 @@
+appId: com.toddoxx.visualgenerator
+productName: Generative Visual Studio
+copyright: toddoxx
+directories:
+  output: release
+# The interface is already bundled into dist, so no libraries need to ship beside it.
+files: [dist/**, desktop/main.cjs, package.json, '!node_modules/**']
+npmRebuild: false
+electronLanguages: [en-US]
+publish: null
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: desktop/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  # Same name as earlier releases, so links people already shared keep working.
+  artifactName: GenerativeVisualStudio.${ext}

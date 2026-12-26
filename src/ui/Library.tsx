@@ -111,7 +111,7 @@ export function Library() {
           <button className="btn" type="submit">Save</button>
         </form>
         {saved.length ? <div className="saved-list">{saved.map((p) => <Saved key={p.id} p={p} />)}</div>
-          : <p className="note">Saved visuals stay in this browser. Export them to a file to back them up.</p>}
+          : <p className="note">Saved visuals stay on this computer. Export them to a file to back them up.</p>}
       </section>
     </aside>
   );
