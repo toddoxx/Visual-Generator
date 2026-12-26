@@ -3,35 +3,28 @@
 Make original looping animated backgrounds: mirrored light tunnels, liquid light, shard fields, fractals
 and geometric warps. Preview live, then export up to 4K at 60 FPS. Everything runs on your computer.
 
-## Start
+## Download for Windows
 
-**Windows:** install [Node.js](https://nodejs.org) 22.12 or newer, then double-click `start.cmd`. The first run
-installs the libraries and builds the app, then it opens http://localhost:5180. (A copy of Node.js unpacked into
-`.tools/node` is used instead if there is one.)
+**[Download GenerativeVisualStudio.exe](https://github.com/toddoxx/Visual-Generator/releases/latest/download/GenerativeVisualStudio.exe)**, then double-click it.
 
-**Any system with Node.js 22.12 or newer:**
+There is nothing to install, and it works offline. It needs Chrome or Edge on your PC, because it uses that
+browser's engine to draw and to save video.
 
-```
-npm install
-npm run build
-npm run preview
-```
+If Windows says it protected your PC, choose **More info**, then **Run anyway**. That appears because the app isn't
+code-signed yet. To remove the app, delete the file and the folder `%LOCALAPPDATA%\GenerativeVisualStudio`, which
+holds your saved looks.
 
-Use current Chrome or Edge, with hardware acceleration on. Video export needs the browser's WebCodecs
-encoder, so available formats vary in other browsers.
+## Simple mode
 
-## Windows app
+This is what opens first.
 
-```
-npm run exe
-```
+1. Pick a look on the left, or press **Surprise me** until you like one.
+2. Change the colors and sliders on the right. Add a song if you want it to move to the beat.
+3. Press **Save video** and choose the shape, length and quality. The file goes to your Downloads folder.
 
-This makes `release\Generative Visual Studio.exe`, one file that needs neither Node.js nor an internet
-connection. It shows the studio in an Edge or Chrome app window and stops when you close it. Presets are kept in
-`%LOCALAPPDATA%\GenerativeVisualStudio`, separate from your browser's, so use *Export all* and *Import file* to
-move them across. The app isn't code-signed, so Windows may warn when it is opened on another computer.
+Switch to **Advanced** at the top for every setting. Both modes edit the same visual, so you can go back and forth.
 
-## Using it
+## Advanced mode
 
 - **Randomize** (`R`) makes a new variation. The arrow beside it limits it to colors, movement, or shapes.
   Hover a setting and click its lock to keep it. The lock beside *Generators* is on by default: unlock it
@@ -54,14 +47,20 @@ scales down. Large files are streamed to a location you choose.
 
 ## Development
 
+Needs [Node.js](https://nodejs.org) 22.12 or newer. `start.cmd` runs the app without packaging it.
+
 ```
 npm run dev        # hot reload
 npm test           # timing, randomizer, presets, audio analysis
 npm run build      # typecheck and production build
+npm run exe        # release\GenerativeVisualStudio.exe (Windows)
 ```
 
 `src/engine` draws a frame from a document and a time, and knows nothing about the interface.
 `src/ui` is React, `src/state` holds presets and randomizing, `src/audio` and `src/export` are what they say.
+
+Pushing a tag such as `v1.2.0` makes GitHub test, build and publish the .exe as a new release. Set the same version in
+`package.json` and `desktop/Launcher.cs` first.
 
 **Adding a generator**
 

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { VideoCodec } from 'mediabunny';
 import { audio } from '../audio/AudioInput';
 import { getGenerator } from '../engine/generators';
 import {
-  CODEC_NAMES, download, exportStill, exportVideo, frameCount, frameSize, pickCodec, targetBitrate,
+  CODEC_NAMES, download, exportStill, frameCount, frameSize, pickCodec, targetBitrate,
   type BitrateLevel, type Format, type Resolution,
 } from '../export/exporter';
 import { useStore, type Aspect } from '../state/store';
@@ -11,6 +11,7 @@ import { transport } from '../state/transport';
 import { Dialog, NumberField } from './controls';
 import { MAX_DURATION, MIN_DURATION } from '../state/presets';
 import { fileName } from './Library';
+import { mb, span, useExport } from './useExport';
 
 function Choice<T extends string | number>({ label, value, options, onChange }: {
   label: string; value: T; options: [T, string][]; onChange(v: NoInfer<T>): void;
@@ -27,10 +28,6 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => <
 
 const RES: [Resolution, string][] = [[1080, 'HD 1080'], [1440, 'QHD 1440'], [2160, '4K 2160']];
 const ASPECTS: [Aspect, string][] = [['16:9', '16:9'], ['1:1', '1:1'], ['9:16', '9:16']];
-const mb = (bytes: number) => (bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
-const span = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
-/** Above this, stream to disk rather than hold the file in memory. */
-const BIG = 700e6;
 
 export function ExportDialog({ still, onClose }: { still: boolean; onClose(): void }) {
   const doc = useStore((s) => s.doc);
@@ -49,10 +46,9 @@ export function ExportDialog({ still, onClose }: { still: boolean; onClose(): vo
   const [react, setReact] = useState(hasFile);
   const [sound, setSound] = useState(hasFile);
   const [codec, setCodec] = useState<VideoCodec | null | undefined>(undefined);
-  const [progress, setProgress] = useState<{ done: number; total: number; started: number } | null>(null);
-  const [error, setError] = useState('');
-  const [result, setResult] = useState('');
-  const abort = useRef<AbortController | null>(null);
+  const job = useExport();
+  const { progress, error, setError } = job;
+  const [stillResult, setStillResult] = useState('');
 
   const [w, h] = frameSize(res, aspect);
   const bitrate = targetBitrate(w, h, fps, level);
@@ -71,57 +67,27 @@ export function ExportDialog({ still, onClose }: { still: boolean; onClose(): vo
     void pickCodec(format, w, h, bitrate).then((c) => { if (on) setCodec(c); }, () => { if (on) setCodec(null); });
     return () => { on = false; };
   }, [still, format, w, h, bitrate]);
-  useEffect(() => () => { abort.current?.abort(); }, []);
 
   const runVideo = async () => {
     if (!codec) return;
-    setError(''); setResult('');
-    const filename = `${name}-${fps}fps.${format}`;
-    let file: FileSystemFileHandle | undefined;
-    const picker = (window as unknown as { showSaveFilePicker?(o: object): Promise<FileSystemFileHandle> }).showSaveFilePicker;
-    if (bytes > BIG && picker) {
-      try {
-        file = await picker.call(window, { suggestedName: filename, types: [{ description: 'Video', accept: { [`video/${format}`]: [`.${format}`] } }] });
-      } catch { return; } // Closed the picker.
-    }
-    const wasPlaying = s.playing;
-    transport.setPlaying(false);
-    s.set({ exporting: true });
-    const ctl = (abort.current = new AbortController());
-    const started = performance.now();
-    let painted = 0;
-    setProgress({ done: 0, total, started });
-    try {
-      const blob = await exportVideo({
-        doc, loop, repeats, width: w, height: h, fps, format, codec, bitrate, supersample: smooth ? 2 : 1,
-        audioStart: hasFile && react ? 0 : null, includeAudio: hasFile && sound, signal: ctl.signal, file,
-        onProgress: (done, n) => {
-          const now = performance.now();
-          if (now - painted > 100 || done === n) { painted = now; setProgress({ done, total: n, started }); }
-        },
-      });
-      if (blob) download(blob, filename);
-      setResult(`${filename}${blob ? `, ${mb(blob.size)},` : ''} finished in ${span((performance.now() - started) / 1000)}.`);
-    } catch (e) {
-      if (!ctl.signal.aborted) { console.error(e); setError(e instanceof Error ? e.message : String(e)); }
-    } finally {
-      abort.current = null;
-      setProgress(null);
-      s.set({ exporting: false });
-      if (wasPlaying) transport.setPlaying(true);
-    }
+    await job.run({
+      doc, loop, repeats, width: w, height: h, fps, format, codec, bitrate, supersample: smooth ? 2 : 1,
+      audioStart: hasFile && react ? 0 : null, includeAudio: hasFile && sound,
+    }, `${name}-${fps}fps.${format}`);
   };
 
   const runStill = async () => {
-    setError(''); setResult('');
+    setError(''); setStillResult('');
     try {
       const blob = await exportStill(doc, transport.t, loop, w, h);
       download(blob, `${name}.png`);
-      setResult(`${name}.png, ${mb(blob.size)}, saved.`);
+      setStillResult(`${name}.png, ${mb(blob.size)}, saved.`);
     } catch (e) { setError((e as Error).message); }
   };
 
-  const eta = progress && progress.done > 5 ? ((performance.now() - progress.started) / progress.done) * (progress.total - progress.done) / 1000 : null;
+  const eta = job.left;
+  const result = still ? stillResult : job.result
+    && `${job.result.name}${job.result.bytes === null ? '' : `, ${mb(job.result.bytes)},`} finished in ${span(job.result.seconds)}.`;
 
   return (
     <Dialog title={still ? 'Export still' : 'Export video'} onClose={onClose} busy={busy}>
@@ -163,7 +129,7 @@ export function ExportDialog({ still, onClose }: { still: boolean; onClose(): vo
       )}
       <div className="dialog-foot">
         <span />
-        {busy ? <button type="button" className="btn" onClick={() => abort.current?.abort()}>Cancel export</button>
+        {busy ? <button type="button" className="btn" onClick={job.cancel}>Cancel export</button>
           : <button type="button" className="btn strong" disabled={!still && !codec} onClick={() => void (still ? runStill() : runVideo())}>{still ? 'Save PNG' : 'Export video'}</button>}
       </div>
     </Dialog>

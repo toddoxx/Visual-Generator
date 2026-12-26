@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Generative Visual Studio")]
 [assembly: AssemblyProduct("Generative Visual Studio")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 static class Launcher
 {
@@ -44,7 +44,7 @@ static class Launcher
 
             Process window = Open(browser);
             if (window != null) window.WaitForExit();
-            else MessageBox.Show("The studio is open in your browser at " + Url + "\n\nVideo export needs Edge or Chrome.\n\nClick OK to stop it.", Name);
+            else MessageBox.Show("The studio is open in your web browser.\n\nTo save videos, install Google Chrome or Microsoft Edge and open the studio again.\n\nKeep this message open while you work. Clicking OK closes the studio.", Name);
             server.Close();
             return 0;
         }
@@ -69,6 +69,13 @@ static class Launcher
                     string path = key == null ? null : key.GetValue(null) as string;
                     if (path != null && File.Exists(path = path.Trim('"'))) return path;
                 }
+        // Not every install registers itself, so check the usual folders too.
+        foreach (string dir in new[] { "ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA" })
+            foreach (string exe in new[] { @"Microsoft\Edge\Application\msedge.exe", @"Google\Chrome\Application\chrome.exe" })
+            {
+                string path = Path.Combine(Environment.GetEnvironmentVariable(dir) ?? "", exe);
+                if (File.Exists(path)) return path;
+            }
         return null;
     }
 

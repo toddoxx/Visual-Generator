@@ -1,4 +1,4 @@
-# Packs dist/ into release\Generative Visual Studio.exe using the C# compiler that ships with Windows.
+# Packs dist/ into release\GenerativeVisualStudio.exe using the C# compiler that ships with Windows.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $dist = Join-Path $root 'dist'
@@ -39,7 +39,7 @@ foreach ($i in $images) {
 foreach ($i in $images) { $w.Write([byte[]]$i.Bytes) }
 $w.Close()
 
-$exe = Join-Path $release 'Generative Visual Studio.exe'
+$exe = Join-Path $release 'GenerativeVisualStudio.exe'
 $options = @('/nologo', '/target:winexe', '/platform:x64', '/optimize', "/out:`"$exe`"", "/win32icon:`"$ico`"",
   '/reference:System.dll', '/reference:System.Core.dll', '/reference:System.Windows.Forms.dll')
 Get-ChildItem $dist -Recurse -File | ForEach-Object {

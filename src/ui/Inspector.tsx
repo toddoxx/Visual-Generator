@@ -54,7 +54,7 @@ function PaletteEditor({ params }: { params: ParamDef[] }) {
   );
 }
 
-function AudioSource() {
+export function AudioSource({ simple }: { simple?: boolean }) {
   const source = useSyncExternalStore(audio.subscribe, audio.getSource);
   const [volume, setVolume] = useState(audio.volume);
   const notify = useStore((s) => s.notify);
@@ -65,17 +65,17 @@ function AudioSource() {
     return (
       <>
         <div className="audio-sources">
-          <label className="btn" aria-disabled={busy}>{busy ? 'Analyzing…' : 'Audio file'}
+          <label className="btn" aria-disabled={busy}>{busy ? 'Analyzing…' : simple ? 'Add a song' : 'Audio file'}
             <input type="file" accept="audio/*" disabled={busy} onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
               if (f) void attempt(audio.loadFile(f, useStore.getState().playing), '');
             }} />
           </label>
-          <button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('mic'), 'Microphone access was blocked. Allow it in the browser’s site settings to use it.')}>Microphone</button>
-          <button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('share'), 'Sharing was cancelled.')}>Tab audio</button>
+          {!simple && <><button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('mic'), 'Microphone access was blocked. Allow it in the browser’s site settings to use it.')}>Microphone</button>
+          <button type="button" className="btn" disabled={busy} onClick={() => void attempt(audio.startLive('share'), 'Sharing was cancelled.')}>Tab audio</button></>}
         </div>
-        <p className="note">Optional. Connect a source to make the visual react.</p>
+        <p className="note">{simple ? 'Optional. The visual moves to the beat.' : 'Optional. Connect a source to make the visual react.'}</p>
       </>
     );
   }

@@ -8,12 +8,15 @@ import { LOCK_GENERATOR, randomize, type Scope } from './randomize';
 
 export type Aspect = '16:9' | '1:1' | '9:16';
 export type Quality = 'auto' | 'full' | 'half';
+/** Simple shows a handful of choices. Advanced shows everything. Both edit the same visual. */
+export type Mode = 'simple' | 'advanced';
 export interface Toast { id: number; text: string; error?: boolean }
 
 interface State {
   doc: VisualDoc;
   loop: LoopSettings;
   locks: string[];
+  mode: Mode;
   aspect: Aspect;
   quality: Quality;
   userPresets: UserPreset[];
@@ -46,8 +49,11 @@ interface State {
   savePalette(): void;
   deletePalette(index: number): void;
   notify(text: string, error?: boolean): void;
-  set(p: Partial<Pick<State, 'aspect' | 'quality' | 'playing' | 'exporting' | 'scope' | 'toast'>>): void;
+  set(p: Partial<Pick<State, 'mode' | 'aspect' | 'quality' | 'playing' | 'exporting' | 'scope' | 'toast'>>): void;
 }
+
+/** Locks are only visible in Advanced, so they only apply there. */
+const activeLocks = (s: Pick<State, 'mode' | 'locks'>) => (s.mode === 'advanced' ? s.locks : []);
 
 const HISTORY = 100;
 let lastEdit = { key: '', at: 0 };
@@ -68,6 +74,7 @@ export const useStore = create<State>()(
         doc: defaultDoc('tunnel'),
         loop: { loop: true, duration: 8 },
         locks: [LOCK_GENERATOR],
+        mode: 'simple',
         aspect: '16:9',
         quality: 'auto',
         userPresets: [],
@@ -86,7 +93,7 @@ export const useStore = create<State>()(
           commit({ ...doc, values: { ...doc.values, [id]: value } }, id);
         },
         setPalette: (p) => {
-          const { doc, locks } = get();
+          const { doc } = get(), locks = activeLocks(get());
           const values = { ...doc.values };
           PALETTE_IDS.forEach((id, i) => { if (!locks.includes(id)) values[id] = p[i]; });
           commit({ ...doc, values }, '');
@@ -102,7 +109,7 @@ export const useStore = create<State>()(
           const rest = locks.filter((x) => !ids.includes(x));
           return { locks: locked ? [...rest, ...ids] : rest };
         }),
-        randomize: (scope = get().scope) => commit(randomize(get().doc, scope, new Set(get().locks)), ''),
+        randomize: (scope = get().scope) => commit(randomize(get().doc, scope, new Set(activeLocks(get()))), ''),
         undo: () => {
           const { past, future, doc } = get();
           if (!past.length) return;
@@ -149,7 +156,7 @@ export const useStore = create<State>()(
       name: 'generative-visual-studio',
       version: 1,
       partialize: (s) => ({
-        doc: s.doc, loop: s.loop, locks: s.locks, aspect: s.aspect, quality: s.quality,
+        doc: s.doc, loop: s.loop, locks: s.locks, mode: s.mode, aspect: s.aspect, quality: s.quality,
         userPresets: s.userPresets, userPalettes: s.userPalettes, scope: s.scope,
       }),
       // Stored data may come from an older build, so nothing is trusted as-is.
@@ -162,6 +169,7 @@ export const useStore = create<State>()(
           doc: sanitizeDoc(s.doc) ?? current.doc,
           loop: s.loop ? sanitizeLoop(s.loop) : current.loop,
           locks: Array.isArray(s.locks) ? s.locks.filter((x) => typeof x === 'string') : current.locks,
+          mode: oneOf(s.mode, ['simple', 'advanced'], current.mode),
           aspect: oneOf(s.aspect, ['16:9', '1:1', '9:16'], current.aspect),
           quality: oneOf(s.quality, ['auto', 'full', 'half'], current.quality),
           scope: oneOf(s.scope, ['all', 'colors', 'movement', 'shapes'], current.scope),

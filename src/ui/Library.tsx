@@ -9,7 +9,7 @@ import { LockButton, Menu, MenuItem } from './controls';
 import { Icon } from './icons';
 import { useThumb } from './offscreen';
 
-function Thumb({ doc }: { doc: VisualDoc }) {
+export function Thumb({ doc }: { doc: VisualDoc }) {
   const url = useThumb(doc);
   return <span className="thumb" style={url ? { backgroundImage: `url(${url})` } : undefined} />;
 }

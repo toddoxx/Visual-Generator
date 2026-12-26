@@ -132,3 +132,26 @@ describe('export sizes', () => {
     expect(frameCount(2.5, 3, 60)).toBe(450);
   });
 });
+
+describe('simple mode', () => {
+  it('offers only settings every generator has, inside their limits', async () => {
+    const { SIMPLE_SLIDERS } = await import('../src/ui/Simple');
+    for (const g of GENERATORS) for (const c of SIMPLE_SLIDERS) {
+      const p = g.params.find((q) => q.id === c.id);
+      expect(p?.type).toBe('float');
+      if (p?.type === 'float') { expect(c.min).toBeGreaterThanOrEqual(p.min); expect(c.max).toBeLessThanOrEqual(p.max); }
+    }
+  });
+  it('ignores locks it cannot show, and keeps them for advanced', async () => {
+    const { useStore } = await import('../src/state/store');
+    const s = useStore.getState();
+    expect(s.mode).toBe('simple');
+    s.setLocks(['c1'], true);
+    s.setPalette(['#111111', '#222222', '#333333', '#444444', '#555555']);
+    expect(useStore.getState().doc.values.c1).toBe('#222222');
+    s.set({ mode: 'advanced' });
+    s.setPalette(['#aaaaaa', '#bbbbbb', '#cccccc', '#dddddd', '#eeeeee']);
+    expect(useStore.getState().doc.values.c1).toBe('#222222');
+    expect(useStore.getState().doc.values.c2).toBe('#cccccc');
+  });
+});
