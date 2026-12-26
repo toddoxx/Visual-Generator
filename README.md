@@ -20,6 +20,17 @@ npm run preview
 Use current Chrome or Edge, with hardware acceleration on. Video export needs the browser's WebCodecs
 encoder, so available formats vary in other browsers.
 
+## Windows app
+
+```
+npm run exe
+```
+
+This makes `release\Generative Visual Studio.exe`, one file that needs neither Node.js nor an internet
+connection. It shows the studio in an Edge or Chrome app window and stops when you close it. Presets are kept in
+`%LOCALAPPDATA%\GenerativeVisualStudio`, separate from your browser's, so use *Export all* and *Import file* to
+move them across. The app isn't code-signed, so Windows may warn when it is opened on another computer.
+
 ## Using it
 
 - **Randomize** (`R`) makes a new variation. The arrow beside it limits it to colors, movement, or shapes.

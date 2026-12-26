@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5180 --strictPort",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "exe": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File desktop/build.ps1"
   },
   "dependencies": {
     "mediabunny": "^1.66.8",

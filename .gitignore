@@ -2,6 +2,7 @@
 .tools/
 node_modules/
 dist/
+release/
 *.log
 
 # Local settings and secrets
