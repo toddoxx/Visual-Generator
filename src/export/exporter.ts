@@ -1,11 +1,12 @@
 import {
   AudioBufferSource, BufferTarget, CanvasSource, canEncodeVideo, getFirstEncodableAudioCodec, Mp4OutputFormat, Output,
-  StreamTarget, WebMOutputFormat, type StreamTargetChunk, type VideoCodec,
+  StreamTarget, WebMOutputFormat, type VideoCodec,
 } from 'mediabunny';
 import { audio } from '../audio/AudioInput';
 import { Engine } from '../engine/Engine';
 import type { LoopSettings, VisualDoc } from '../engine/types';
 import type { Aspect } from '../state/store';
+import type { Sink } from './files';
 
 export type Format = 'mp4' | 'webm';
 export type Resolution = 1080 | 1440 | 2160;
@@ -34,7 +35,8 @@ export async function pickCodec(format: Format, width: number, height: number, b
 export interface VideoJob {
   doc: VisualDoc;
   loop: LoopSettings;
-  repeats: number;
+  /** Length of the video. The loop repeats, or runs on, until then. */
+  frames: number;
   width: number;
   height: number;
   fps: 30 | 60;
@@ -47,13 +49,19 @@ export interface VideoJob {
   includeAudio: boolean;
   signal: AbortSignal;
   onProgress(done: number, total: number): void;
-  /** Stream straight to disk instead of memory. */
-  file?: FileSystemFileHandle;
+  /** Write straight to disk instead of memory. */
+  sink: Sink | null;
 }
 
 export function frameCount(duration: number, repeats: number, fps: number) {
   return Math.round(duration * fps) * repeats;
 }
+/** Rounded down, so the last frame never reaches past the end of the song. */
+export function songFrames(seconds: number, fps: number) {
+  return Math.max(1, Math.floor(seconds * fps));
+}
+/** Seconds of sound handed over at a time. */
+const SOUND_STEP = 10;
 
 /** Renders every frame at full size and encodes it. Speed never affects the result. */
 export async function exportVideo(job: VideoJob): Promise<Blob | null> {
@@ -64,9 +72,8 @@ export async function exportVideo(job: VideoJob): Promise<Blob | null> {
   let lost = false;
   canvas.addEventListener('webglcontextlost', () => { lost = true; });
 
-  const writable = job.file ? await job.file.createWritable() : null;
-  const buffer = writable ? null : new BufferTarget();
-  const target = buffer ?? new StreamTarget(writable as unknown as WritableStream<StreamTargetChunk>, { chunked: true });
+  const buffer = job.sink ? null : new BufferTarget();
+  const target = buffer ?? new StreamTarget(job.sink!.stream, { chunked: true });
   const format = job.format === 'mp4' ? new Mp4OutputFormat({ fastStart: buffer ? 'in-memory' : false }) : new WebMOutputFormat();
   const output = new Output({ format, target });
   try {
@@ -74,7 +81,7 @@ export async function exportVideo(job: VideoJob): Promise<Blob | null> {
     const video = new CanvasSource(canvas, { codec: job.codec, bitrate: job.bitrate, keyFrameInterval: 1, latencyMode: 'quality' });
     output.addVideoTrack(video, { frameRate: job.fps });
 
-    const total = frameCount(job.loop.duration, job.repeats, job.fps);
+    const total = job.frames;
     let sound: AudioBufferSource | null = null;
     if (job.includeAudio && audio.buffer) {
       const codec = await getFirstEncodableAudioCodec(job.format === 'mp4' ? ['aac', 'opus'] : ['opus']);
@@ -83,11 +90,15 @@ export async function exportVideo(job: VideoJob): Promise<Blob | null> {
       output.addAudioTrack(sound);
     }
     await output.start();
-    if (sound && audio.buffer) await sound.add(slice(audio.buffer, job.audioStart ?? 0, total / job.fps));
 
     for (let i = 0; i < total; i++) {
       job.signal.throwIfAborted();
       if (lost) throw new Error('The graphics driver reset during the render. Try a lower resolution or turn off extra smoothing.');
+      // Sound goes in alongside the picture, so a long song is never copied whole.
+      if (sound && audio.buffer && i % (SOUND_STEP * job.fps) === 0) {
+        const from = i / job.fps, to = Math.min(from + SOUND_STEP, total / job.fps);
+        await sound.add(slice(audio.buffer, (job.audioStart ?? 0) + from, to - from));
+      }
       const levels = job.audioStart === null ? undefined : audio.fileLevels(job.audioStart + i / job.fps);
       engine.render(job.doc, i / job.fps, job.loop, levels, job.supersample);
       if (shaderError) throw new Error(shaderError);
@@ -141,12 +152,4 @@ export async function exportStill(doc: VisualDoc, t: number, loop: LoopSettings,
   } finally {
     engine.dispose();
   }
-}
-
-export function download(blob: Blob, name: string) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }

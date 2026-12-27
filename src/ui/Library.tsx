@@ -1,13 +1,19 @@
 import { useRef, useState } from 'react';
 import { GENERATORS } from '../engine/generators';
 import type { VisualDoc } from '../engine/types';
-import { download } from '../export/exporter';
+import { saveBlob } from '../export/files';
+import { place } from './SaveTo';
 import { builtinDoc, defaultDoc, parsePresetFile, serializePresets, type UserPreset } from '../state/presets';
 import { LOCK_GENERATOR } from '../state/randomize';
 import { useStore } from '../state/store';
 import { LockButton, Menu, MenuItem } from './controls';
 import { Icon } from './icons';
 import { useThumb } from './offscreen';
+
+const savePresets = (json: string, name: string) => void saveBlob(new Blob([json], { type: 'application/json' }), name).then(
+  (f) => useStore.getState().notify(`${f.name} saved to your ${place(f)} folder`),
+  (e: Error) => useStore.getState().notify(e.message, true),
+);
 
 export function Thumb({ doc }: { doc: VisualDoc }) {
   const url = useThumb(doc);
@@ -37,7 +43,7 @@ function Saved({ p }: { p: UserPreset }) {
         <MenuItem onClick={() => setRenaming(true)}>Rename</MenuItem>
         <MenuItem onClick={() => s.duplicatePreset(p.id)}>Duplicate</MenuItem>
         <MenuItem onClick={() => { s.updatePreset(p.id); s.notify(`${p.name} now matches the current visual`); }}>Replace with current</MenuItem>
-        <MenuItem onClick={() => download(new Blob([serializePresets([p])], { type: 'application/json' }), `${fileName(p.name)}.json`)}>Export file</MenuItem>
+        <MenuItem onClick={() => savePresets(serializePresets([p]), `${fileName(p.name)}.json`)}>Export file</MenuItem>
         <MenuItem danger onClick={() => { if (confirm(`Delete “${p.name}”? This can’t be undone.`)) s.deletePreset(p.id); }}>Delete</MenuItem>
       </Menu>
     </div>
@@ -96,7 +102,7 @@ export function Library() {
           <Menu label="Preset file actions" trigger={<Icon name="dots" />}>
             <MenuItem onClick={() => input.current?.click()}>Import file…</MenuItem>
             <MenuItem onClick={() => saved.length
-              ? download(new Blob([serializePresets(saved)], { type: 'application/json' }), 'my-presets.json')
+              ? savePresets(serializePresets(saved), 'my-presets.json')
               : s.notify('Save a preset first, then export.')}>Export all</MenuItem>
           </Menu>
           <input ref={input} type="file" accept=".json,application/json" hidden onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = ''; }} />

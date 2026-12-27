@@ -86,7 +86,7 @@ Object.assign(lab, {
     const doc = builtinDoc(getGenerator('tunnel'), 'Hyperlight');
     const loop = { loop: true, duration: 1 };
     const t0 = performance.now();
-    const blob = (await ex.exportVideo({ doc, loop, repeats: 1, width, height, fps, format, codec, bitrate, supersample, audioStart: sound ? 0 : null, includeAudio: sound, signal: new AbortController().signal, onProgress() {} }))!;
+    const blob = (await ex.exportVideo({ doc, loop, frames: ex.frameCount(loop.duration, 1, fps), sink: null, width, height, fps, format, codec, bitrate, supersample, audioStart: sound ? 0 : null, includeAudio: sound, signal: new AbortController().signal, onProgress() {} }))!;
     const seconds = (performance.now() - t0) / 1000;
     const input = new mb.Input({ formats: mb.ALL_FORMATS, source: new mb.BlobSource(blob) });
     const v = (await input.getPrimaryVideoTrack())!, a = await input.getPrimaryAudioTrack();

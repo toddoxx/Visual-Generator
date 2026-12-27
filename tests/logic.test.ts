@@ -3,7 +3,7 @@ import { analyze, fft, levelsAt } from '../src/audio/analysis';
 import { rng } from '../src/engine/Engine';
 import { GENERATORS, getGenerator } from '../src/engine/generators';
 import { computeTiming, type TimingInput } from '../src/engine/timing';
-import { frameCount, frameSize } from '../src/export/exporter';
+import { frameCount, frameSize, songFrames } from '../src/export/exporter';
 import { defaultDoc, defaultValues, parsePresetFile, sanitizeDoc, sanitizeLoop, serializePresets } from '../src/state/presets';
 import { LOCK_GENERATOR, LOCK_SEED, randomize } from '../src/state/randomize';
 
@@ -130,6 +130,12 @@ describe('export sizes', () => {
     expect(frameSize(2160, '9:16')).toEqual([2160, 3840]);
     expect(frameSize(1440, '1:1')).toEqual([1440, 1440]);
     expect(frameCount(2.5, 3, 60)).toBe(450);
+    // A song video covers the song and never runs past its end.
+    for (const s of [0.004, 12.345, 240.0261]) for (const fps of [30, 60]) {
+      const n = songFrames(s, fps);
+      expect(n).toBeGreaterThanOrEqual(1);
+      if (n > 1) { expect(n / fps).toBeLessThanOrEqual(s); expect(s - n / fps).toBeLessThan(1 / fps); }
+    }
   });
 });
 

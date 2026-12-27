@@ -13,7 +13,9 @@ export const SCOPES: { id: Scope; label: string }[] = [
   { id: 'shapes', label: 'Shapes and textures' },
 ];
 
-const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+/** 1:05 */
+export const clock = (t: number) => `${Math.floor(Math.round(t) / 60)}:${String(Math.round(t) % 60).padStart(2, '0')}`;
+const fineClock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
 
 function Timeline() {
   const range = useRef<HTMLInputElement>(null);
@@ -26,7 +28,7 @@ function Timeline() {
       const x = transport.position(), el = range.current!;
       const v = x.toFixed(2);
       if (shown !== v) { shown = v; el.value = v; el.style.setProperty('--b', `${(x / duration) * 100}%`); }
-      const text = clock(loop ? x : transport.t);
+      const text = fineClock(loop ? x : transport.t);
       if (time.current!.textContent !== text) time.current!.textContent = text;
     };
     raf = requestAnimationFrame(draw);
@@ -37,7 +39,7 @@ function Timeline() {
       <span className="time" ref={time} />
       <input ref={range} type="range" aria-label="Timeline" min={0} max={duration} step={0.01} defaultValue={0}
         onInput={(e) => transport.seek(Number(e.currentTarget.value))} />
-      <span className="time dim">{clock(duration)}</span>
+      <span className="time dim">{fineClock(duration)}</span>
     </div>
   );
 }

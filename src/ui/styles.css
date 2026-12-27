@@ -196,7 +196,7 @@ dialog::backdrop { background: #000a; }
 .dialog-foot .btn { height: 34px; padding: 0 16px; }
 .dialog-foot .strong { background: #f1f1f2; color: #0d0d0e; }
 .dialog-foot .strong:hover:not(:disabled) { background: #fff; }
-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 9px; min-width: 0; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; min-width: 0; }
 fieldset:disabled { opacity: .45; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
 .field > span { color: var(--dim); }
@@ -243,3 +243,4 @@ progress::-webkit-progress-value { background: #fff; border-radius: 2px; }
   .bar-group .btn { padding: 0 9px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.save-to > .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: right; color: var(--text); }

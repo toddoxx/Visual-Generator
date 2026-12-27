@@ -23,7 +23,8 @@ This is what opens first.
 
 1. Pick a look on the left, or press **Surprise me** until you like one.
 2. Change the colors and sliders on the right. Add a song if you want it to move to the beat.
-3. Press **Save video** and choose the shape, length and quality. The file goes to your Downloads folder.
+3. Press **Save video** and choose the shape, length and quality. With a song added, the video is as long as the song.
+   **Save to** sets the folder for everything you save. It starts as Downloads.
 
 Switch to **Advanced** at the top for every setting. Both modes edit the same visual, so you can go back and forth.
 
@@ -46,7 +47,11 @@ can trigger seizures in people with photosensitive epilepsy, so label anything y
 
 Each frame is rendered at full size and handed to the encoder, so a slow computer takes longer but never
 drops frames. MP4 uses H.264 where available; WebM uses VP9. *Extra smoothing* renders at double size and
-scales down. Large files are streamed to a location you choose.
+scales down.
+
+With an audio file loaded, the video covers the whole song. Choose *Set length* for a shorter one. If **Loop** is on, the
+loop repeats under the song; turn it off for motion that never repeats. Videos are written straight to the folder under
+**Save to**, as a `.part` file until they are complete, so length is limited only by disk space.
 
 ## Development
 
@@ -60,7 +65,7 @@ npm run app        # the desktop app, without packaging it
 npm run exe        # release\GenerativeVisualStudio.exe, the Windows installer
 ```
 
-`desktop/main.cjs` is the Electron window; `electron-builder.yml` describes the installer.
+`desktop/main.cjs` is the Electron window and `desktop/files.cjs` saves files; `electron-builder.yml` describes the installer.
 `src/engine` draws a frame from a document and a time, and knows nothing about the interface.
 `src/ui` is React, `src/state` holds presets and randomizing, `src/audio` and `src/export` are what they say.
 

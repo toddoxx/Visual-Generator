@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { VideoCodec } from 'mediabunny';
 import { audio } from '../audio/AudioInput';
 import { GENERATORS, getGenerator } from '../engine/generators';
-import { download, exportStill, frameSize, pickCodec, targetBitrate, type Format } from '../export/exporter';
+import { exportStill, frameCount, frameSize, pickCodec, songFrames, targetBitrate, type Format } from '../export/exporter';
+import { saveBlob } from '../export/files';
 import { PALETTES } from '../state/palettes';
 import { builtinDoc } from '../state/presets';
 import { useStore, type Aspect } from '../state/store';
@@ -11,7 +12,9 @@ import { AudioSource } from './Inspector';
 import { Dialog, IconButton, Range } from './controls';
 import { Icon } from './icons';
 import { fileName, Thumb } from './Library';
-import { span, useExport } from './useExport';
+import { clock } from './BottomBar';
+import { place, SaveTo, ShowFile } from './SaveTo';
+import { mb, span, useExport } from './useExport';
 
 /** Pick a look, or one you kept. */
 export function Looks() {
@@ -116,8 +119,8 @@ export function SimpleBar({ onVideo }: { onVideo(): void }) {
     try {
       const { doc, loop, aspect } = useStore.getState();
       const [w, h] = frameSize(2160, aspect);
-      download(await exportStill(doc, transport.t, loop, w, h), `${fileName(getGenerator(doc.generatorId).name)}.png`);
-      s.notify('Picture saved to your Downloads folder');
+      const saved = await saveBlob(await exportStill(doc, transport.t, loop, w, h), `${fileName(getGenerator(doc.generatorId).name)}.png`);
+      s.notify(`Picture saved to your ${place(saved)} folder`);
     } catch (e) { s.notify((e as Error).message, true); } finally { setBusy(false); }
   };
   return (
@@ -148,13 +151,15 @@ export function SaveVideo({ onClose }: { onClose(): void }) {
   const doc = useStore((s) => s.doc);
   const s = useStore.getState();
   const [res, setRes] = useState<1080 | 2160>(1080);
-  const [length, setLength] = useState(10);
+  const song = audio.source.kind === 'file' ? audio.source.duration : null;
+  const [length, setLength] = useState<number | 'song'>(song === null ? 10 : 'song');
   const [enc, setEnc] = useState<{ format: Format; codec: VideoCodec } | null | undefined>(undefined);
   const job = useExport();
   const busy = job.progress !== null;
   const [w, h] = frameSize(res, aspect);
   const bitrate = targetBitrate(w, h, 60, res === 1080 ? 'high' : 'standard');
-  const song = audio.source.kind === 'file';
+  const frames = length === 'song' ? songFrames(song ?? 10, 60) : frameCount(length, 1, 60);
+  const bytes = (bitrate / 8) * (frames / 60);
 
   useEffect(() => {
     let on = true;
@@ -172,8 +177,9 @@ export function SaveVideo({ onClose }: { onClose(): void }) {
   const go = () => {
     if (!enc) return;
     void job.run({
-      doc, loop: { loop: true, duration: length }, repeats: 1, width: w, height: h, fps: 60, ...enc, bitrate,
-      supersample: 1, audioStart: song ? 0 : null, includeAudio: song,
+      // A whole song runs on without repeating. Shorter clips loop.
+      doc, loop: length === 'song' ? { loop: false, duration: 8 } : { loop: true, duration: length }, frames, width: w, height: h, fps: 60, ...enc, bitrate,
+      supersample: 1, audioStart: song === null ? null : 0, includeAudio: song !== null,
     }, `${fileName(getGenerator(doc.generatorId).name)}.${enc.format}`);
   };
   const percent = job.progress ? Math.floor((job.progress.done / job.progress.total) * 100) : 0;
@@ -190,7 +196,8 @@ export function SaveVideo({ onClose }: { onClose(): void }) {
         </div>
         <div className="field"><span>Length</span>
           <div className="segments" role="group" aria-label="Length">
-            {LENGTHS.map((n) => <button key={n} type="button" aria-pressed={n === length} onClick={() => setLength(n)}>{n < 60 ? `${n} seconds` : '1 minute'}</button>)}
+            {song !== null && <button type="button" aria-pressed={length === 'song'} onClick={() => setLength('song')}>Whole song, {clock(song)}</button>}
+            {LENGTHS.map((n) => <button key={n} type="button" aria-pressed={n === length} onClick={() => setLength(n)}>{n < 60 ? `${n} ${song === null ? 'seconds' : 's'}` : song === null ? '1 minute' : '1 min'}</button>)}
           </div>
         </div>
         <div className="field"><span>Quality</span>
@@ -199,13 +206,14 @@ export function SaveVideo({ onClose }: { onClose(): void }) {
             <button type="button" aria-pressed={res === 2160} onClick={() => setRes(2160)}>4K, bigger file</button>
           </div>
         </div>
+        <SaveTo />
       </fieldset>
       {!busy && !job.result && enc !== null && (
-        <p className="note">{song ? 'Your song is included, and the visual moves to it.' : 'The video loops smoothly when repeated.'}</p>
+        <p className="note">{song === null ? 'The video loops smoothly when repeated.' : 'Your song is included, and the visual moves to it.'} Up to about {mb(bytes)}.</p>
       )}
       {enc === null && <p className="note warn">This computer can’t save video at this quality. Try HD.</p>}
       {job.error && <p className="note warn" role="alert">The video wasn’t saved. {job.error}</p>}
-      {job.result && <p className="note ok" role="status">{job.result.bytes === null ? 'Saved.' : `Saved to your Downloads folder as ${job.result.name}`}</p>}
+      {job.result && <p className="note ok" role="status">Saved to your {place(job.result)} folder as {job.result.name}</p>}
       {job.progress && (
         <div className="progress" role="status">
           <progress value={job.progress.done} max={job.progress.total} aria-label="Saving video" />
@@ -213,7 +221,7 @@ export function SaveVideo({ onClose }: { onClose(): void }) {
         </div>
       )}
       <div className="dialog-foot">
-        <span />
+        <ShowFile saved={busy ? null : job.result} />
         {busy ? <button type="button" className="btn" onClick={job.cancel}>Cancel</button>
           : <button type="button" className="btn strong" disabled={!enc} onClick={go}>Save video</button>}
       </div>
